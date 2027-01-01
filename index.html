@@ -1697,6 +1697,9 @@
 
       function saveStorage(key, val) {
         try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        if (key === STORAGE_KEY) {
+          scheduleChatSync();
+        }
       }
 
       function showToast(msg) {
@@ -1726,25 +1729,163 @@
         document.body.removeChild(ta);
       }
 
-      // Sync account state to Firebase RTDB (best-effort, non-blocking)
-      async function syncUserToServer() {
+      let chatSyncTimer = null;
+      let serverHydrated = false;
+
+      // Sync account state (credits + profile) to Firebase RTDB (never overwrites before initial hydration unless forced)
+      async function syncUserToServer(forceCredits) {
         if (!account || !account.id) return;
+        const payload = {
+          id: account.id,
+          name: account.name,
+          email: account.email || '',
+          photoURL: account.photoURL || '',
+          createdAt: account.createdAt,
+          lastSeenAt: Date.now()
+        };
+        if (forceCredits || serverHydrated) {
+          payload.dailyRemaining = creditsState.dailyRemaining;
+          payload.dailyDate = creditsState.date;
+          payload.bonusCredits = creditsState.bonus;
+        }
         try {
           await fetch(FIREBASE_DB_URL + '/users/' + encodeURIComponent(account.id) + '.json', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              id: account.id,
-              name: account.name,
-              email: account.email || '',
-              dailyRemaining: creditsState.dailyRemaining,
-              dailyDate: creditsState.date,
-              bonusCredits: creditsState.bonus,
-              createdAt: account.createdAt,
-              lastSeenAt: Date.now()
-            })
+            body: JSON.stringify(payload)
           });
         } catch (e) {}
+      }
+
+      // Normalize chats returned from Firebase RTDB (array or object map)
+      function normalizeServerChats(raw) {
+        if (!raw) return [];
+        const list = Array.isArray(raw) ? raw : Object.values(raw);
+        return list
+          .filter(c => c && typeof c === 'object' && c.id)
+          .map(c => ({
+            id: c.id,
+            title: typeof c.title === 'string' ? c.title : 'محادثة',
+            updatedAt: Number(c.updatedAt) || Date.now(),
+            messages: Array.isArray(c.messages)
+              ? c.messages.filter(m => m && typeof m === 'object' && m.role).map(m => ({
+                  id: m.id || ('m_' + Math.random().toString(36).slice(2, 8)),
+                  role: m.role,
+                  content: typeof m.content === 'string' ? m.content : '',
+                  webUsed: Boolean(m.webUsed),
+                  streaming: false
+                }))
+              : []
+          }))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+
+      // Merge local and server chats by ID (preferring newer updatedAt / more messages)
+      function mergeChats(localList, serverList) {
+        const map = new Map();
+        const add = (c) => {
+          if (!c || !c.id) return;
+          const prev = map.get(c.id);
+          if (!prev) {
+            map.set(c.id, c);
+          } else {
+            const pLen = Array.isArray(prev.messages) ? prev.messages.length : 0;
+            const cLen = Array.isArray(c.messages) ? c.messages.length : 0;
+            if ((c.updatedAt || 0) > (prev.updatedAt || 0) || cLen > pLen) {
+              map.set(c.id, c);
+            }
+          }
+        };
+        (serverList || []).forEach(add);
+        (localList || []).forEach(add);
+        return Array.from(map.values()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      }
+
+      async function pushChatsToServerNow() {
+        if (!account || !account.id || !serverHydrated) return;
+        const clean = conversations.map(c => ({
+          id: c.id,
+          title: c.title || 'محادثة',
+          updatedAt: Number(c.updatedAt) || Date.now(),
+          messages: Array.isArray(c.messages) ? c.messages.map(m => ({
+            id: m.id,
+            role: m.role,
+            content: typeof m.content === 'string' ? m.content : '',
+            webUsed: Boolean(m.webUsed)
+          })) : []
+        }));
+        try {
+          await fetch(FIREBASE_DB_URL + '/users/' + encodeURIComponent(account.id) + '/chats.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(clean)
+          });
+        } catch (e) {}
+      }
+
+      function scheduleChatSync() {
+        if (!account || !account.id || !serverHydrated) return;
+        if (chatSyncTimer) clearTimeout(chatSyncTimer);
+        chatSyncTimer = setTimeout(() => { pushChatsToServerNow(); }, 600);
+      }
+
+      async function hydrateFromServer(uid, profileFallback) {
+        if (!uid) return false;
+        let existing = null;
+        let fetchedOk = false;
+        try {
+          const res = await fetch(FIREBASE_DB_URL + '/users/' + encodeURIComponent(uid) + '.json', { cache: 'no-store' });
+          if (res.ok) {
+            existing = await res.json();
+            fetchedOk = true;
+          }
+        } catch (e) {}
+
+        const today = getTodayKey();
+        if (existing && typeof existing === 'object') {
+          const rawDaily = existing.dailyRemaining;
+          const hasDaily = rawDaily !== undefined && rawDaily !== null && Number.isFinite(Number(rawDaily));
+          const sameDay = String(existing.dailyDate || '') === today;
+          creditsState = {
+            date: sameDay ? existing.dailyDate : today,
+            dailyRemaining: sameDay && hasDaily
+              ? Math.max(0, Math.min(DAILY_LIMIT, Number(rawDaily)))
+              : DAILY_LIMIT,
+            bonus: Math.max(0, Number(existing.bonusCredits) || 0),
+            lastCost: 0,
+            adminCreditVersion: Number(existing.adminCreditVersion) || 0
+          };
+          saveStorage(CREDIT_KEY, creditsState);
+
+          const serverChats = normalizeServerChats(existing.chats);
+          if (serverChats.length > 0) {
+            conversations = mergeChats(conversations, serverChats);
+            saveStorage(STORAGE_KEY, conversations);
+            renderHistory();
+            renderMessages();
+          }
+        }
+
+        serverHydrated = fetchedOk;
+        if (profileFallback) {
+          account = {
+            id: uid,
+            name: profileFallback.name || (existing && existing.name) || 'مستخدم Google',
+            email: profileFallback.email || (existing && existing.email) || '',
+            photoURL: profileFallback.photoURL || (existing && existing.photoURL) || '',
+            createdAt: (existing && existing.createdAt) ? existing.createdAt : (profileFallback.createdAt || Date.now()),
+            locked: true,
+            provider: 'google'
+          };
+          saveStorage(ACCOUNT_KEY, account);
+        }
+
+        if (fetchedOk && (!existing || typeof existing !== 'object')) {
+          await syncUserToServer(true);
+        } else {
+          await syncUserToServer(false);
+        }
+        return fetchedOk;
       }
 
       function applyGateOverlays(cfg, userRec) {
@@ -1882,40 +2023,16 @@
         if (!user || !user.uid) return;
         const uid = user.uid;
 
-        let existing = null;
-        try {
-          const res = await fetch(FIREBASE_DB_URL + '/users/' + encodeURIComponent(uid) + '.json', { cache: 'no-store' });
-          if (res.ok) existing = await res.json();
-        } catch (e) {}
-
-        const today = getTodayKey();
-        if (existing && typeof existing === 'object') {
-          creditsState = {
-            date: existing.dailyDate === today ? existing.dailyDate : today,
-            dailyRemaining: existing.dailyDate === today && typeof existing.dailyRemaining === 'number'
-              ? Math.max(0, Math.min(DAILY_LIMIT, existing.dailyRemaining))
-              : DAILY_LIMIT,
-            bonus: Math.max(0, Number(existing.bonusCredits) || 0),
-            lastCost: 0,
-            adminCreditVersion: Number(existing.adminCreditVersion) || 0
-          };
-          saveStorage(CREDIT_KEY, creditsState);
-        }
-
-        account = {
-          id: uid,
+        await hydrateFromServer(uid, {
           name: user.displayName || 'مستخدم Google',
           email: user.email || '',
-          photoURL: user.photoURL || '',
-          createdAt: (existing && existing.createdAt) ? existing.createdAt : Date.now(),
-          locked: true,
-          provider: 'google'
-        };
+          photoURL: user.photoURL || ''
+        });
 
-        saveStorage(ACCOUNT_KEY, account);
-        await syncUserToServer();
         syncCredits();
         applyAccountUI();
+        renderHistory();
+        renderMessages();
         authModal.classList.remove('open');
         pollServerState();
       }
@@ -2019,7 +2136,7 @@
 
         saveStorage(CREDIT_KEY, creditsState);
         syncCredits();
-        syncUserToServer();
+        syncUserToServer(true);
         return { daily: fromDaily, bonus: fromBonus };
       }
 
@@ -2030,7 +2147,7 @@
         creditsState.lastCost = 0;
         saveStorage(CREDIT_KEY, creditsState);
         syncCredits();
-        syncUserToServer();
+        syncUserToServer(true);
       }
 
       // Redeem Code via Firebase RTDB (one-time use)
@@ -2104,7 +2221,7 @@
           creditsState.bonus += addCredits;
           saveStorage(CREDIT_KEY, creditsState);
           syncCredits();
-          syncUserToServer();
+          syncUserToServer(true);
 
           redeemStatus.className = 'modal-status ok';
           redeemStatus.textContent = 'تم تفعيل الكود وإضافة ' + addCredits + ' كريديت بنجاح.';
@@ -2912,7 +3029,12 @@
       if (savedAccount && savedAccount.id) {
         account = savedAccount;
         applyAccountUI();
-        syncUserToServer();
+        hydrateFromServer(savedAccount.id, savedAccount).then(() => {
+          syncCredits();
+          applyAccountUI();
+          renderHistory();
+          renderMessages();
+        });
       } else {
         authModal.classList.add('open');
       }
