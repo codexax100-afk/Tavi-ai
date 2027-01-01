@@ -557,11 +557,181 @@
       gap: 8px;
     }
 
-    .code-block { margin: 12px 0; border-radius: 10px; overflow: hidden; background: var(--bg-code); border: 1px solid rgba(255, 255, 255, 0.08); direction: ltr; text-align: left; }
-    .code-header { display: flex; align-items: center; justify-content: space-between; padding: 7px 12px; background: var(--bg-code-header); color: #d4d4d8; font-size: 12px; font-family: 'Inter', sans-serif; }
-    .code-copy-btn { display: inline-flex; align-items: center; gap: 5px; background: transparent; border: none; color: #d4d4d8; font-size: 12px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
-    .code-copy-btn:hover { background: rgba(255, 255, 255, 0.12); }
-    .code-block pre { margin: 0; padding: 13px 14px; overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; color: #f4f4f5; }
+    .code-block {
+      margin: 12px 0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #14161a;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      direction: ltr;
+      text-align: left;
+    }
+
+    :root:not(.dark) .code-block {
+      border-color: rgba(17, 24, 39, 0.12);
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #1c1f25;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      color: #d4d4d8;
+      font-size: 12px;
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+
+    .code-header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .code-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #a1a1aa;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .code-icon-btn:hover { background: rgba(255, 255, 255, 0.09); color: #f4f4f5; }
+    .code-icon-btn:active { transform: scale(0.92); }
+    .code-icon-btn.done { color: #34d399; }
+
+    .code-lang-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: #9ca3af;
+      padding: 0 4px;
+      text-transform: lowercase;
+    }
+
+    .code-seg-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      direction: rtl;
+    }
+
+    .code-seg-btn {
+      border: none;
+      background: transparent;
+      color: #9ca3af;
+      font-family: 'Cairo', 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      line-height: 1.25;
+      transition: background 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .code-seg-btn:hover { color: #f4f4f5; }
+    .code-seg-btn.active {
+      background: #2f343e;
+      color: #ffffff;
+    }
+
+    .code-block pre {
+      margin: 0;
+      padding: 13px 14px;
+      overflow-x: auto;
+      max-height: 400px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.62;
+      color: #f4f4f5;
+      background: #14161a;
+    }
+
+    .code-preview-wrap {
+      display: none;
+      width: 100%;
+      background: #ffffff;
+    }
+
+    .code-preview-wrap.open { display: block; }
+
+    .code-preview-frame {
+      display: block;
+      width: 100%;
+      height: 360px;
+      border: none;
+      background: #ffffff;
+    }
+
+    /* Fullscreen Code & Preview Modal (DeepSeek style) */
+    .preview-modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 210;
+      display: none;
+      flex-direction: column;
+      background: #111317;
+      animation: fadeUp 0.18s ease;
+    }
+
+    .preview-modal-overlay.open { display: flex; }
+
+    .preview-modal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+      background: #181b21;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      direction: ltr;
+      flex-shrink: 0;
+    }
+
+    .preview-modal-body {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .preview-modal-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
+      flex: 1;
+    }
+
+    .preview-modal-code {
+      display: none;
+      margin: 0;
+      padding: 16px;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #f4f4f5;
+      background: #111317;
+      direction: ltr;
+      text-align: left;
+      flex: 1;
+    }
 
     .typing-dots { display: inline-flex; align-items: center; gap: 6px; padding: 6px 2px; font-size: 13px; color: var(--text-secondary); }
     .typing-dots .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-secondary); opacity: 0.45; animation: bounceDot 1.2s infinite ease-in-out; }
@@ -1555,6 +1725,31 @@
     </div>
   </div>
 
+  <!-- Fullscreen Code Preview Modal (DeepSeek Style) -->
+  <div id="codePreviewModal" class="preview-modal-overlay" role="dialog" aria-modal="true" aria-label="معاينة الكود">
+    <div class="preview-modal-bar">
+      <div class="code-header-actions">
+        <button id="pmCloseBtn" class="code-icon-btn" type="button" title="إغلاق" aria-label="إغلاق">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+        <button id="pmDownloadBtn" class="code-icon-btn" type="button" title="تنزيل الملف" aria-label="تنزيل الملف">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        </button>
+        <button id="pmCopyBtn" class="code-icon-btn" type="button" title="نسخ الكود" aria-label="نسخ الكود">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        </button>
+      </div>
+      <div class="code-seg-toggle" role="tablist">
+        <button id="pmTabPreview" class="code-seg-btn active" type="button">معاينة</button>
+        <button id="pmTabCode" class="code-seg-btn" type="button">الكود</button>
+      </div>
+    </div>
+    <div class="preview-modal-body">
+      <iframe id="pmFrame" class="preview-modal-frame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+      <pre id="pmCode" class="preview-modal-code"><code></code></pre>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2340,17 +2535,42 @@
           if (codeMatch) {
             closeLists();
             flushTable();
-            const cb = codeBlocks[parseInt(codeMatch[1], 10)];
+            const idxStr = codeMatch[1];
+            const cb = codeBlocks[parseInt(idxStr, 10)];
+            const langLow = (cb.lang || '').toLowerCase();
+            const codeLow = (cb.code || '').trim().toLowerCase();
+            const canPreview = (
+              langLow === 'html' || langLow === 'htm' || langLow === 'svg' ||
+              codeLow.startsWith('<!doctype html') || codeLow.startsWith('<html') || codeLow.startsWith('<svg')
+            );
+
             html +=
-              '<div class="code-block">' +
+              '<div class="code-block" data-code-wrap="' + idxStr + '">' +
                 '<div class="code-header">' +
-                  '<span>' + escapeHtml(cb.lang) + '</span>' +
-                  '<button class="code-copy-btn" type="button" data-code-idx="' + codeMatch[1] + '">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>' +
-                    '<span>نسخ الكود</span>' +
-                  '</button>' +
+                  '<div class="code-header-actions">' +
+                    (canPreview
+                      ? '<button class="code-icon-btn code-expand-btn" type="button" data-code-idx="' + idxStr + '" title="ملء الشاشة" aria-label="ملء الشاشة">' +
+                          '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>' +
+                        '</button>'
+                      : '') +
+                    '<button class="code-icon-btn code-download-btn" type="button" data-code-idx="' + idxStr + '" title="تنزيل الملف" aria-label="تنزيل الملف">' +
+                      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>' +
+                    '</button>' +
+                    '<button class="code-icon-btn code-copy-btn" type="button" data-code-idx="' + idxStr + '" title="نسخ الكود" aria-label="نسخ الكود">' +
+                      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>' +
+                    '</button>' +
+                  '</div>' +
+                  (canPreview
+                    ? '<div class="code-seg-toggle" role="tablist">' +
+                        '<button class="code-seg-btn code-tab-preview" type="button" data-code-idx="' + idxStr + '">معاينة</button>' +
+                        '<button class="code-seg-btn code-tab-code active" type="button" data-code-idx="' + idxStr + '">الكود</button>' +
+                      '</div>'
+                    : '<span class="code-lang-tag">' + escapeHtml(cb.lang || 'code') + '</span>') +
                 '</div>' +
-                '<pre><code>' + escapeHtml(cb.code) + '</code></pre>' +
+                '<pre class="code-pre-view"><code>' + escapeHtml(cb.code) + '</code></pre>' +
+                (canPreview
+                  ? '<div class="code-preview-wrap"><iframe class="code-preview-frame" sandbox="allow-scripts allow-forms allow-modals" title="معاينة الكود"></iframe></div>'
+                  : '') +
               '</div>';
             continue;
           }
@@ -2387,18 +2607,152 @@
         return { html, codeBlocks };
       }
 
+      const CODE_EXT_MAP = {
+        html: 'html', htm: 'html', svg: 'svg', css: 'css',
+        js: 'js', javascript: 'js', mjs: 'js', jsx: 'jsx',
+        ts: 'ts', typescript: 'ts', tsx: 'tsx',
+        py: 'py', python: 'py', json: 'json', md: 'md',
+        sql: 'sql', xml: 'xml', sh: 'sh', bash: 'sh',
+        php: 'php', java: 'java', cpp: 'cpp', c: 'c', cs: 'cs', go: 'go', rs: 'rs'
+      };
+
+      const CHECK_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      const COPY_ICON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+
+      function buildPreviewSrcdoc(cb) {
+        const raw = String((cb && cb.code) || '');
+        const langLow = String((cb && cb.lang) || '').toLowerCase();
+        const trimmed = raw.trim().toLowerCase();
+        if (langLow === 'svg' || (trimmed.startsWith('<svg') && !trimmed.startsWith('<!doctype'))) {
+          return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;padding:16px;box-sizing:border-box}svg{max-width:100%;height:auto}</style></head><body>' + raw + '</body></html>';
+        }
+        return raw;
+      }
+
+      function downloadCodeBlock(cb) {
+        if (!cb || typeof cb.code !== 'string') return;
+        const langLow = String(cb.lang || '').toLowerCase();
+        const trimmed = cb.code.trim().toLowerCase();
+        let ext = CODE_EXT_MAP[langLow] || 'txt';
+        if (ext === 'txt') {
+          if (trimmed.startsWith('<!doctype html') || trimmed.startsWith('<html')) ext = 'html';
+          else if (trimmed.startsWith('<svg')) ext = 'svg';
+        }
+        const filename = 'tavi-code-' + Date.now().toString().slice(-4) + '.' + ext;
+        try {
+          const blob = new Blob([cb.code], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('تم تنزيل ' + filename);
+        } catch (e) {
+          showToast('تعذّر تنزيل الملف');
+        }
+      }
+
+      let activePreviewBlock = null;
+      const codePreviewModal = document.getElementById('codePreviewModal');
+      const pmFrame = document.getElementById('pmFrame');
+      const pmCode = document.getElementById('pmCode');
+      const pmTabPreview = document.getElementById('pmTabPreview');
+      const pmTabCode = document.getElementById('pmTabCode');
+      const pmCloseBtn = document.getElementById('pmCloseBtn');
+      const pmDownloadBtn = document.getElementById('pmDownloadBtn');
+      const pmCopyBtn = document.getElementById('pmCopyBtn');
+
+      function setPreviewModalTab(mode) {
+        const showPreview = mode === 'preview';
+        pmTabPreview.classList.toggle('active', showPreview);
+        pmTabCode.classList.toggle('active', !showPreview);
+        pmFrame.style.display = showPreview ? 'block' : 'none';
+        pmCode.style.display = showPreview ? 'none' : 'block';
+      }
+
+      function openCodePreviewModal(cb) {
+        if (!cb) return;
+        activePreviewBlock = cb;
+        pmFrame.srcdoc = buildPreviewSrcdoc(cb);
+        const codeEl = pmCode.querySelector('code');
+        if (codeEl) codeEl.textContent = cb.code;
+        setPreviewModalTab('preview');
+        codePreviewModal.classList.add('open');
+      }
+
+      if (pmCloseBtn) pmCloseBtn.addEventListener('click', () => {
+        codePreviewModal.classList.remove('open');
+        pmFrame.srcdoc = '';
+        activePreviewBlock = null;
+      });
+      if (pmTabPreview) pmTabPreview.addEventListener('click', () => setPreviewModalTab('preview'));
+      if (pmTabCode) pmTabCode.addEventListener('click', () => setPreviewModalTab('code'));
+      if (pmDownloadBtn) pmDownloadBtn.addEventListener('click', () => { if (activePreviewBlock) downloadCodeBlock(activePreviewBlock); });
+      if (pmCopyBtn) pmCopyBtn.addEventListener('click', () => {
+        if (!activePreviewBlock) return;
+        copyText(activePreviewBlock.code);
+        pmCopyBtn.innerHTML = CHECK_ICON_SVG;
+        pmCopyBtn.classList.add('done');
+        setTimeout(() => { pmCopyBtn.innerHTML = COPY_ICON_SVG; pmCopyBtn.classList.remove('done'); }, 1400);
+      });
+
       function bindCodeCopyButtons(container, codeBlocks) {
         container.querySelectorAll('.code-copy-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const idx = parseInt(btn.getAttribute('data-code-idx'), 10);
             if (codeBlocks[idx]) {
               copyText(codeBlocks[idx].code);
-              const span = btn.querySelector('span');
-              if (span) {
-                span.textContent = 'تم النسخ';
-                setTimeout(() => { span.textContent = 'نسخ الكود'; }, 1400);
-              }
+              btn.innerHTML = CHECK_ICON_SVG;
+              btn.classList.add('done');
+              setTimeout(() => { btn.innerHTML = COPY_ICON_SVG; btn.classList.remove('done'); }, 1400);
             }
+          });
+        });
+
+        container.querySelectorAll('.code-download-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-code-idx'), 10);
+            if (codeBlocks[idx]) downloadCodeBlock(codeBlocks[idx]);
+          });
+        });
+
+        container.querySelectorAll('.code-expand-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-code-idx'), 10);
+            if (codeBlocks[idx]) openCodePreviewModal(codeBlocks[idx]);
+          });
+        });
+
+        container.querySelectorAll('.code-block').forEach(wrap => {
+          const tabPreview = wrap.querySelector('.code-tab-preview');
+          const tabCode = wrap.querySelector('.code-tab-code');
+          const pre = wrap.querySelector('.code-pre-view');
+          const pWrap = wrap.querySelector('.code-preview-wrap');
+          const iframe = wrap.querySelector('.code-preview-frame');
+          if (!tabPreview || !tabCode || !pre || !pWrap || !iframe) return;
+
+          const idx = parseInt(tabPreview.getAttribute('data-code-idx'), 10);
+          tabPreview.addEventListener('click', () => {
+            const cb = codeBlocks[idx];
+            if (!cb) return;
+            if (!iframe.getAttribute('data-loaded')) {
+              iframe.srcdoc = buildPreviewSrcdoc(cb);
+              iframe.setAttribute('data-loaded', '1');
+            }
+            tabPreview.classList.add('active');
+            tabCode.classList.remove('active');
+            pre.style.display = 'none';
+            pWrap.classList.add('open');
+          });
+
+          tabCode.addEventListener('click', () => {
+            tabCode.classList.add('active');
+            tabPreview.classList.remove('active');
+            pWrap.classList.remove('open');
+            pre.style.display = 'block';
           });
         });
       }
